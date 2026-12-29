@@ -1,0 +1,117 @@
+local Players = game:GetService("Players")
+local plr = Players.LocalPlayer
+
+local DEV, DISCORD = "fxzle", "discord.gg/3EDGKnNq7"
+local PING_PONG_URL = "https://raw.githubusercontent.com/Haxerhub/Ping.pong/refs/heads/main/Loader"
+
+local ok, WindUI = pcall(function()
+	return loadstring(game:HttpGet("https://raw.githubusercontent.com/nexvyrr/interface/refs/heads/main/xyr.lua"))()
+end)
+if not ok or not WindUI then return end
+
+local Env = (type(getgenv) == "function" and type(getgenv()) == "table") and getgenv() or _G
+if type(Env.MenuUniversal_Cleanup) == "function" then
+	pcall(Env.MenuUniversal_Cleanup)
+end
+
+local bgIds = {
+	"rbxassetid://91058594739169", "rbxassetid://83296191282520", "rbxassetid://10039618734",
+	"rbxassetid://140145334415261", "rbxassetid://70585772187354", "rbxassetid://139321042825616",
+	"rbxassetid://116890020704841", "rbxassetid://126519267203224", "rbxassetid://73290556702979",
+	"rbxassetid://96891397688508", "rbxassetid://118430925194305", "rbxassetid://72861082408515",
+	"rbxassetid://111960353660490", "rbxassetid://117506604414812", "rbxassetid://100339467909522",
+	"rbxassetid://121717047689997", "rbxassetid://71163865544493", "rbxassetid://73539294944417",
+	"rbxassetid://133958847318346"
+}
+
+local bgOrder, bgMap, bgSet = {}, {}, {}
+for i, id in ipairs(bgIds) do
+	local k = "Background " .. i
+	bgOrder[i], bgMap[k], bgSet[id] = k, id, true
+end
+
+local Window = WindUI:CreateWindow({
+	Title = "portales duels",
+	Icon = "sparkles",
+	Author = "by " .. DEV,
+	Folder = "Portales duels",
+	Theme = "Dark",
+	Background = bgMap["Background 1"],
+	BackgroundImageTransparency = 0.45
+})
+
+local function copy(v)
+	if typeof(setclipboard) == "function" then
+		pcall(function() setclipboard(tostring(v)) end)
+	end
+end
+
+local curBg = bgMap["Background 1"]
+local function setBg(id)
+	if type(id) ~= "string" or id == "" then return end
+	local prev = curBg
+	curBg = id
+	pcall(function()
+		if Window and Window.SetBackground then
+			Window:SetBackground(id)
+		end
+	end)
+	local roots = { plr:FindFirstChildOfClass("PlayerGui") }
+	pcall(function() table.insert(roots, game:GetService("CoreGui")) end)
+	if typeof(gethui) == "function" then
+		pcall(function()
+			local h = gethui()
+			if h then table.insert(roots, h) end
+		end)
+	end
+	for _, r in ipairs(roots) do
+		if r then
+			pcall(function()
+				for _, d in ipairs(r:GetDescendants()) do
+					if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and (d.Image == prev or bgSet[d.Image]) then
+						d.Image = id
+					end
+				end
+			end)
+		end
+	end
+end
+
+local PingTab = Window:Tab({ Title = "Ping Pong", Icon = "zap" })
+PingTab:Section({ Title = "PING PONG HUB" })
+PingTab:Button({
+	Title = "Ejecutar PING PONG HUB",
+	Desc = "Ejecuta el ping pong hub 1 sola vez xd",
+	Callback = function()
+		local okExec, err = pcall(function()
+			loadstring(game:HttpGet(PING_PONG_URL))()
+		end)
+		if not okExec then
+			warn("[Ping Pong] Error al ejecutar:", tostring(err))
+		end
+	end
+})
+
+local Custom = Window:Tab({ Title = "Customization", Icon = "image" })
+Custom:Section({ Title = "Background" })
+Custom:Dropdown({
+	Title = "Select background",
+	Values = bgOrder,
+	Value = "Background 1",
+	Callback = function(o)
+		local key = type(o) == "table" and (o.Title or o.Value or o[1]) or o
+		setBg(bgMap[key])
+	end
+})
+
+local Info = Window:Tab({ Title = "Info", Icon = "info" })
+Info:Section({ Title = "Developer" })
+Info:Button({ Title = "Dev", Desc = DEV, Callback = function() copy(DEV) end })
+Info:Section({ Title = "Community" })
+Info:Button({ Title = "Discord", Desc = DISCORD, Callback = function() copy(DISCORD) end })
+
+Env.MenuUniversal_Cleanup = function()
+	Env.MenuUniversal_Cleanup = nil
+end
+
+pcall(function() PingTab:Select() end)
