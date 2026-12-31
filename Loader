@@ -1,8 +1,23 @@
+-- by fxzle
 local Players = game:GetService("Players")
 local plr = Players.LocalPlayer
 
 local DEV, DISCORD = "fxzle", "discord.gg/3EDGKnNq7"
-local PING_PONG_URL = "https://raw.githubusercontent.com/Haxerhub/Ping.pong/refs/heads/main/Loader"
+
+local LOADERS = {
+	ping_pong = {
+		title = "Ping Pong",
+		url = "https://raw.githubusercontent.com/Haxerhub/Ping.pong/refs/heads/main/Loader"
+	},
+	auto_steal = {
+		title = "auto steal",
+		url = "https://pastefy.app/8m18fAoK/raw"
+	},
+	code_sniper = {
+		title = "code sniper",
+		url = "https://pastefy.app/IFTqix5f/raw"
+	}
+}
 
 local ok, WindUI = pcall(function()
 	return loadstring(game:HttpGet("https://raw.githubusercontent.com/nexvyrr/interface/refs/heads/main/xyr.lua"))()
@@ -31,10 +46,10 @@ for i, id in ipairs(bgIds) do
 end
 
 local Window = WindUI:CreateWindow({
-	Title = "portales duels",
-	Icon = "sparkles",
+	Title = "ABB loader sab",
+	Icon = "terminal",
 	Author = "by " .. DEV,
-	Folder = "Portales duels",
+	Folder = "ping_pong_steal_sniper",
 	Theme = "Dark",
 	Background = bgMap["Background 1"],
 	BackgroundImageTransparency = 0.45
@@ -46,49 +61,113 @@ local function copy(v)
 	end
 end
 
+local function notify(title, content, icon)
+	task.defer(function()
+		pcall(function()
+			if WindUI.Notify then
+				WindUI:Notify({ Title = title, Content = content, Duration = 3.5, Icon = icon or "info" })
+			end
+		end)
+	end)
+end
+
 local curBg = bgMap["Background 1"]
 local function setBg(id)
 	if type(id) ~= "string" or id == "" then return end
 	local prev = curBg
 	curBg = id
+
 	pcall(function()
 		if Window and Window.SetBackground then
 			Window:SetBackground(id)
 		end
 	end)
-	local roots = { plr:FindFirstChildOfClass("PlayerGui") }
-	pcall(function() table.insert(roots, game:GetService("CoreGui")) end)
+
+	local roots, seen = {}, {}
+	local function addRoot(r)
+		if r and not seen[r] then
+			seen[r] = true
+			table.insert(roots, r)
+		end
+	end
+
+	addRoot(plr:FindFirstChildOfClass("PlayerGui"))
+	pcall(function() addRoot(game:GetService("CoreGui")) end)
 	if typeof(gethui) == "function" then
 		pcall(function()
 			local h = gethui()
 			if h then table.insert(roots, h) end
 		end)
 	end
+
 	for _, r in ipairs(roots) do
-		if r then
-			pcall(function()
-				for _, d in ipairs(r:GetDescendants()) do
-					if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and (d.Image == prev or bgSet[d.Image]) then
-						d.Image = id
-					end
+		pcall(function()
+			for _, d in ipairs(r:GetDescendants()) do
+				if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and (d.Image == prev or bgSet[d.Image]) then
+					d.Image = id
 				end
-			end)
-		end
+			end
+		end)
 	end
 end
 
-local PingTab = Window:Tab({ Title = "Ping Pong", Icon = "zap" })
-PingTab:Section({ Title = "PING PONG HUB" })
-PingTab:Button({
-	Title = "Ejecutar PING PONG HUB",
-	Desc = "Ejecuta el ping pong hub 1 sola vez xd",
-	Callback = function()
-		local okExec, err = pcall(function()
-			loadstring(game:HttpGet(PING_PONG_URL))()
-		end)
-		if not okExec then
-			warn("[Ping Pong] Error al ejecutar:", tostring(err))
+local ranState = {}
+
+local function runLoader(key, allowRepeat)
+	local entry = LOADERS[key]
+	if not entry then return end
+
+	if not allowRepeat and ranState[key] then
+		warn("[" .. entry.title .. "] Ya se ejecutó.")
+		notify(entry.title, "Ya se ejecutó", "info")
+		return
+	end
+
+	ranState[key] = true
+	local okExec, err = pcall(function()
+		local src = game:HttpGet(entry.url)
+		local fn = loadstring(src)
+		if type(fn) ~= "function" then
+			error("loadstring no devolvió una función")
 		end
+		fn()
+	end)
+
+	if not okExec then
+		ranState[key] = false
+		warn("[" .. entry.title .. "] Error al ejecutar:", tostring(err))
+		notify(entry.title, "Falló al ejecutar; revisa consola.", "alert-triangle")
+	end
+end
+
+-- Tabs
+local PingTab = Window:Tab({ Title = "Ping Pong", Icon = "zap" })
+PingTab:Section({ Title = "Ping Pong" })
+PingTab:Button({
+	Title = "Ejecutar Ping Pong",
+	Desc = "se executa ping pong ",
+	Callback = function()
+		runLoader("ping_pong", false)
+	end
+})
+
+local AutoStealTab = Window:Tab({ Title = "auto steal", Icon = "package" })
+AutoStealTab:Section({ Title = "auto steal" })
+AutoStealTab:Button({
+	Title = "Ejecutar auto steal",
+	Desc = "se executa el auto steal",
+	Callback = function()
+		runLoader("auto_steal", false)
+	end
+})
+
+local CodeSniperTab = Window:Tab({ Title = "code sniper", Icon = "search" })
+CodeSniperTab:Section({ Title = "code sniper" })
+CodeSniperTab:Button({
+	Title = "Ejecutar code sniper",
+	Desc = "se executa el code sniper",
+	Callback = function()
+		runLoader("code_sniper", false)
 	end
 })
 
@@ -111,6 +190,16 @@ Info:Section({ Title = "Community" })
 Info:Button({ Title = "Discord", Desc = DISCORD, Callback = function() copy(DISCORD) end })
 
 Env.MenuUniversal_Cleanup = function()
+	pcall(function()
+		if Window then
+			if Window.Destroy then
+				Window:Destroy()
+			elseif Window.Close then
+				Window:Close()
+			end
+		end
+	end)
+	Window = nil
 	Env.MenuUniversal_Cleanup = nil
 end
 
